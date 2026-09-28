@@ -1,0 +1,12 @@
+name: ci
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  ip:
+    uses: Tape-Out/.github/.github/workflows/ip.yml@main
+    permissions:
+      contents: write
+    with:
+      # htest/isa.sh：Verilator 出测试台，交叉工具链编 riscv-tests
+      apt: verilator gcc-riscv64-unknown-elf
+      # 上游还挂着 fpgascripts、riscv-formal、embench 等，只取测试用得到的那一个
+      nested-subs: test/sim/riscv-tests/riscv-tests
