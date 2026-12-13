@@ -1,12 +1,14 @@
 name: hazard3
 version: 0.1.0
-spec: '0.3'
+spec: '2.0'
 kind: ip
+layer: L4
 lang: verilog
 identity:
-  slug: hazard3-tapeout-foreign
+  slug: hazard3-openxirang-foreign
   display_name: Hazard3
-  summary: 'Luke Wren''s Hazard3, the three-stage RV32 core in the RP2350, taken as a black box.'
+  summary: Luke Wren's Hazard3, the three-stage RV32 core in the RP2350, taken as
+    a black box.
   category: processor
   subcategories:
   - riscv
@@ -19,46 +21,221 @@ contract:
     shape: none
     aw: 32
     dw: 32
-# 依赖照上游 doc/sections/configuration_and_integration.adoc 各参数的「Requires:」，括号里是行号
-features:
-  extensionA: { type: bool, default: true }
-  extensionC: { type: bool, default: true }
-  extensionE: { type: bool, default: false, desc: RV32E，只剩 16 个通用寄存器 }
-  extensionM: { type: bool, default: true }
-  extensionZba: { type: bool, default: false }
-  extensionZbb: { type: bool, default: false }
-  extensionZbc: { type: bool, default: false }
-  extensionZbkb: { type: bool, default: false, depends: [extensionZbb], desc: '只补 Zbb 之外的那几条（381）' }
-  extensionZbkx: { type: bool, default: false }
-  extensionZbs: { type: bool, default: false }
-  extensionZcb: { type: bool, default: false, depends: [extensionC, extensionM, extensionZbb], desc: '（407）' }
-  extensionZcmp: { type: bool, default: false, depends: [extensionC], desc: '（429）' }
-  extensionZifencei: { type: bool, default: false }
-  extensionXh3irq: { type: bool, default: false, desc: 上游自定义的中断控制器扩展 }
-  extensionXh3power: { type: bool, default: false, desc: 上游自定义的睡眠与唤醒 }
-  csrMMandatory: { type: bool, default: true }
-  csrMTrap: { type: bool, default: true }
-  csrCounter: { type: bool, default: false }
-  uMode: { type: bool, default: false, depends: [csrMTrap], desc: '（529）' }
-  debugSupport: { type: bool, default: false, depends: [csrMMandatory, csrMTrap], desc: '（630）' }
-  mulFast: { type: bool, default: false, desc: 单拍乘法器 }
-  mulFaster: { type: bool, default: false, depends: [mulFast], desc: '（749）' }
-  mulhFast: { type: bool, default: false, depends: [mulFast], desc: '（758）' }
-  fastBranchcmp: { type: bool, default: true }
-  branchPredictor: { type: bool, default: false, depends: [extensionZifencei], desc: '（789）' }
-  resetRegfile: { type: bool, default: false }
+socket:
+  kind: core
+  tier: M
+  iface: RegManager
+  coherent: false
 params:
-  pmpRegions: { type: int, default: 0, range: [0, 16], desc: PMP 区数 }
-  breakpointTriggers: { type: int, default: 0, range: [0, 4] }
-  numIrqs: { type: int, default: 1, range: [1, 32], desc: 外部中断线数 }
-  irqPriorityBits: { type: int, default: 0, range: [0, 4] }
-  muldivUnroll: { type: choice, values: [1, 2, 4, 8], default: 1, desc: 顺序乘除每拍做几位 }
+  pmpRegions:
+    type: int
+    default: 0
+    range:
+    - 0
+    - 16
+    desc: PMP 区数
+  breakpointTriggers:
+    type: int
+    default: 0
+    range:
+    - 0
+    - 4
+  numIrqs:
+    type: int
+    default: 1
+    range:
+    - 1
+    - 32
+    desc: 外部中断线数
+  irqPriorityBits:
+    type: int
+    default: 0
+    range:
+    - 0
+    - 4
+  muldivUnroll:
+    type: choice
+    values:
+    - 1
+    - 2
+    - 4
+    - 8
+    default: 1
+    desc: 顺序乘除每拍做几位
+features:
+  extensionA:
+    type: bool
+    default: true
+  extensionC:
+    type: bool
+    default: true
+  extensionE:
+    type: bool
+    default: false
+    desc: RV32E，只剩 16 个通用寄存器
+  extensionM:
+    type: bool
+    default: true
+  extensionZba:
+    type: bool
+    default: false
+  extensionZbb:
+    type: bool
+    default: false
+  extensionZbc:
+    type: bool
+    default: false
+  extensionZbkb:
+    type: bool
+    default: false
+    depends:
+    - extensionZbb
+    desc: 只补 Zbb 之外的那几条（381）
+  extensionZbkx:
+    type: bool
+    default: false
+  extensionZbs:
+    type: bool
+    default: false
+  extensionZcb:
+    type: bool
+    default: false
+    depends:
+    - extensionC
+    - extensionM
+    - extensionZbb
+    desc: （407）
+  extensionZcmp:
+    type: bool
+    default: false
+    depends:
+    - extensionC
+    desc: （429）
+  extensionZifencei:
+    type: bool
+    default: false
+  extensionXh3irq:
+    type: bool
+    default: false
+    desc: 上游自定义的中断控制器扩展
+  extensionXh3power:
+    type: bool
+    default: false
+    desc: 上游自定义的睡眠与唤醒
+  csrMMandatory:
+    type: bool
+    default: true
+  csrMTrap:
+    type: bool
+    default: true
+  csrCounter:
+    type: bool
+    default: false
+  uMode:
+    type: bool
+    default: false
+    depends:
+    - csrMTrap
+    desc: （529）
+  debugSupport:
+    type: bool
+    default: false
+    depends:
+    - csrMMandatory
+    - csrMTrap
+    desc: （630）
+  mulFast:
+    type: bool
+    default: false
+    desc: 单拍乘法器
+  mulFaster:
+    type: bool
+    default: false
+    depends:
+    - mulFast
+    desc: （749）
+  mulhFast:
+    type: bool
+    default: false
+    depends:
+    - mulFast
+    desc: （758）
+  fastBranchcmp:
+    type: bool
+    default: true
+  branchPredictor:
+    type: bool
+    default: false
+    depends:
+    - extensionZifencei
+    desc: （789）
+  resetRegfile:
+    type: bool
+    default: false
 guards:
-- { when: { csrMTrap: false }, narrow: { pmpRegions: [0] }, why: 'PMP_REGIONS 要 CSR_M_TRAP（541）' }
-- { when: { debugSupport: false }, narrow: { breakpointTriggers: [0] }, why: 'BREAKPOINT_TRIGGERS 要 DEBUG_SUPPORT（642）' }
-- { when: { extensionXh3irq: false }, narrow: { irqPriorityBits: [0] }, why: 'IRQ_PRIORITY_BITS 要 EXTENSION_XH3IRQ（670）' }
-- { when: { extensionXh3irq: true }, narrow: { numIrqs: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32] },
-    why: '开着 XH3IRQ 时编码器宽 $clog2(NUM_IRQS)，1 条中断时是零次复制（arith/hazard3_onehot_encode.v:21）；文档写的下限 1 只对不开它成立' }
+- when:
+    csrMTrap: false
+  narrow:
+    pmpRegions:
+    - 0
+  why: PMP_REGIONS 要 CSR_M_TRAP（541）
+- when:
+    debugSupport: false
+  narrow:
+    breakpointTriggers:
+    - 0
+  why: BREAKPOINT_TRIGGERS 要 DEBUG_SUPPORT（642）
+- when:
+    extensionXh3irq: false
+  narrow:
+    irqPriorityBits:
+    - 0
+  why: IRQ_PRIORITY_BITS 要 EXTENSION_XH3IRQ（670）
+- when:
+    extensionXh3irq: true
+  narrow:
+    numIrqs:
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 17
+    - 18
+    - 19
+    - 20
+    - 21
+    - 22
+    - 23
+    - 24
+    - 25
+    - 26
+    - 27
+    - 28
+    - 29
+    - 30
+    - 31
+    - 32
+  why: 开着 XH3IRQ 时编码器宽 $clog2(NUM_IRQS)，1 条中断时是零次复制（arith/hazard3_onehot_encode.v:21）；文档写的下限
+    1 只对不开它成立
+test:
+  upstream:
+  - name: isa
+    task: isa
+    timeout: 1800
+    when:
+      extensionE: false
+      csrMMandatory: true
 emit:
 - kind: foreign
   lang: verilog
@@ -84,7 +261,8 @@ emit:
   - third_party/hazard3/hdl/hazard3_power_ctrl.v
   - third_party/hazard3/hdl/hazard3_regfile_1w2r.v
   - third_party/hazard3/hdl/hazard3_triggers.v
-  includes: [third_party/hazard3/hdl]
+  includes:
+  - third_party/hazard3/hdl
   params:
     EXTENSION_A: extensionA
     EXTENSION_C: extensionC
@@ -139,7 +317,6 @@ emit:
     role: manager
     profile: hazard3-fence
     prefix: fence_
-  # 调试器借核访问系统总线，经 d 口出去
   - endpoint: sbus
     kind: transaction
     role: target
@@ -189,11 +366,6 @@ tasks:
   isa:
     desc: 上游的 riscv-tests，按开着的扩展挑 rv32ui/uc/um/ua/mi，Verilator 测试台逐个跑
     run: bash htest/isa.sh {{resolved}} {{out}}
-test:
-  upstream:
-  # RV32E 只有 16 个通用寄存器，riscv-tests 用到 x16 以上；关掉必备 CSR 就不合特权规范（上游文档原话），
-  # 测试环境一上来就读 mhartid
-  - { name: isa, task: isa, timeout: 1800, when: { extensionE: false, csrMMandatory: true } }
 targets:
   foreign:
     driver: foreign
