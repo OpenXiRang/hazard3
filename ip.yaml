@@ -236,6 +236,13 @@ test:
     when:
       extensionE: false
       csrMMandatory: true
+  - name: rtos
+    task: rtos
+    timeout: 600
+    when:
+      extensionE: false
+      csrMMandatory: true
+      csrMTrap: true
 emit:
 - kind: foreign
   lang: verilog
@@ -366,6 +373,9 @@ tasks:
   isa:
     desc: 上游的 riscv-tests，按开着的扩展挑 rv32ui/uc/um/ua/mi，Verilator 测试台逐个跑
     run: bash htest/isa.sh {{resolved}} {{out}}
+  rtos:
+    desc: 真实 FreeRTOS-Kernel 双任务抢占与队列/信号量在 hazard3_cpu_2port Verilator RTL 启动
+    run: bash htest/rtos_boot.sh {{out}}
 targets:
   foreign:
     driver: foreign
